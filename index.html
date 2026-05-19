@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hyrox 26">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Hyrox 26 — Training</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text-secondary: #6c6c70;
+    --text-tertiary: #a0a0a5;
+    --separator: rgba(0,0,0,0.06);
+    --accent: #ff3b30;
+    --done: #34c759;
+    --current: #007aff;
+    --phase-rehab: #34c759;
+    --phase-base: #30b0c7;
+    --phase-hyrox: #007aff;
+    --phase-peak: #ff9500;
+    --phase-taper: #af52de;
+    --phase-race: #ff3b30;
+    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f7;
+      --text-secondary: #98989f;
+      --text-tertiary: #6c6c70;
+      --separator: rgba(255,255,255,0.08);
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    min-height: 100vh;
+  }
+  header {
+    padding: 22px 20px 16px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    z-index: 100;
+    border-bottom: 1px solid var(--separator);
+  }
+  .hd-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .brand {
+    font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+    display: flex; align-items: baseline; gap: 8px;
+  }
+  .brand .num { color: var(--accent); font-weight: 900; }
+  .countdown {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .countdown .days { font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .countdown .lbl { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.5px; }
+  .progress-bar {
+    height: 4px;
+    background: var(--separator);
+    border-radius: 2px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .progress-meta {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--text-secondary);
+    margin-top: 8px;
+  }
+
+  main {
+    padding: 8px 16px 80px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .week {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    margin: 12px 0;
+    overflow: hidden;
+    transition: opacity 0.2s ease;
+  }
+  .week.past { opacity: 0.55; }
+  .week.current { box-shadow: 0 0 0 2px var(--current), var(--shadow); }
+  .week.race { box-shadow: 0 0 0 2px var(--accent), 0 1px 12px rgba(255,59,48,0.25); }
+
+  .week-head {
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .week.expanded .week-head { border-bottom-color: var(--separator); }
+  .wh-left { flex: 1; min-width: 0; }
+  .wh-meta {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-secondary);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .phase-pill {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: white;
+    line-height: 1.4;
+  }
+  .phase-rehab { background: var(--phase-rehab); }
+  .phase-base { background: var(--phase-base); }
+  .phase-hyrox { background: var(--phase-hyrox); }
+  .phase-peak { background: var(--phase-peak); }
+  .phase-taper { background: var(--phase-taper); }
+  .phase-race { background: var(--phase-race); }
+
+  .wh-title {
+    font-size: 17px; font-weight: 600; letter-spacing: -0.3px;
+  }
+  .wh-right {
+    text-align: right;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  }
+  .wh-km {
+    font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums;
+  }
+  .wh-stat {
+    font-size: 12px; color: var(--text-tertiary); font-variant-numeric: tabular-nums;
+  }
+  .wh-chevron {
+    color: var(--text-tertiary);
+    transition: transform 0.25s;
+    font-size: 14px;
+    margin-left: 4px;
+  }
+  .week.expanded .wh-chevron { transform: rotate(90deg); }
+
+  .days {
+    display: none;
+    padding: 4px 0 8px;
+  }
+  .week.expanded .days { display: block; }
+
+  .day {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-top: 1px solid var(--separator);
+  }
+  .day:first-child { border-top: none; }
+  .day:active { background: var(--separator); }
+  .day.is-today { background: color-mix(in srgb, var(--current) 8%, transparent); }
+  .day.is-race { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+  .checkbox {
+    flex-shrink: 0;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-tertiary);
+    display: grid; place-items: center;
+    margin-top: 2px;
+    transition: all 0.18s ease;
+  }
+  .day.done .checkbox {
+    background: var(--done);
+    border-color: var(--done);
+  }
+  .day.done .checkbox::after {
+    content: '';
+    display: block;
+    width: 7px; height: 12px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+
+  .day-content { flex: 1; min-width: 0; }
+  .day-head {
+    display: flex; gap: 8px; align-items: baseline;
+    margin-bottom: 2px;
+  }
+  .day-name {
+    font-size: 11px; font-weight: 700;
+    color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    min-width: 50px;
+  }
+  .day.is-today .day-name { color: var(--current); }
+  .day.is-race .day-name { color: var(--accent); }
+  .day-date {
+    font-size: 11px; color: var(--text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+  .day-title {
+    font-size: 15px; font-weight: 600; letter-spacing: -0.2px;
+    color: var(--text);
+  }
+  .day.done .day-title { color: var(--text-secondary); text-decoration: line-through; text-decoration-color: var(--text-tertiary); }
+  .day-detail {
+    font-size: 13px; color: var(--text-secondary);
+    margin-top: 3px; line-height: 1.4;
+  }
+  .day.rest .day-title { color: var(--text-secondary); font-weight: 500; }
+
+  .race-banner {
+    background: linear-gradient(135deg, #ff3b30, #ff9500);
+    color: white;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin: 8px 18px 12px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  .filter-bar {
+    display: flex; gap: 6px;
+    padding: 0 4px;
+    margin-top: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: var(--separator);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .chip.active {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  footer {
+    text-align: center;
+    padding: 24px 16px 12px;
+    color: var(--text-tertiary);
+    font-size: 11px;
+  }
+  footer button {
+    background: none; border: none;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    margin-top: 8px;
+    padding: 4px 10px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd-top">
+    <div class="brand">HYROX <span class="num">26</span></div>
+    <div class="countdown">
+      <div class="days" id="countDays">—</div>
+      <div class="lbl" id="countLbl">Tage bis Race</div>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progFill"></div></div>
+  <div class="progress-meta">
+    <span id="progText">0 / 0 Workouts</span>
+    <span id="weekText">Woche —</span>
+  </div>
+  <div class="filter-bar">
+    <button class="chip active" data-filter="all">Alle</button>
+    <button class="chip" data-filter="current">Diese Woche</button>
+    <button class="chip" data-filter="upcoming">Bevorstehend</button>
+    <button class="chip" data-filter="past">Vergangen</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  Race Day · 11. November 2026 · Double Mixed &lt;1:10 · Double Men &lt;1:00
+  <br>
+  <button id="resetBtn">Alle Häkchen zurücksetzen</button>
+</footer>
+
+<script>
+'use strict';
+
+const START_DATE = new Date(2026, 4, 18); // 18.05.2026 (Monat 0-indexed)
+const RACE_DATE = new Date(2026, 10, 11); // 11.11.2026
+const TOTAL_WEEKS = 26;
+const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+// Plan-Daten: 26 Wochen
+// Jede Woche: { phase, phaseKey, km, days: [[title, detail, isRest?], ...] }
+const PLAN = [
+  // ===== Phase 1: Rehab/Base (W1-4) =====
+  { phase: 'Rehab/Base', phaseKey: 'rehab', km: 25, days: [
+    ['Kraft Unterkörper + Zwift Z2', '45min Zwift Z2 · Squats, Lunges, RDLs 3x10'],
+    ['Easy Run 6 km', 'Sehr locker, danach 4x 30sec Strides'],
+    ['Kraft Oberkörper + Core', 'Push, Pull, Plank-Varianten 3x8-10'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 5 km', 'Recovery Pace, achilles-schonend'],
+    ['Long Run 8 km', 'Easy Pace, gleichmäßig'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Rehab/Base', phaseKey: 'rehab', km: 28, days: [
+    ['Kraft Unterkörper + Zwift Z2', '50min Zwift Z2 · Bulgarian Splits, Hip Thrusts'],
+    ['Easy Run 7 km', '6x 30sec Strides am Ende'],
+    ['Kraft Push/Pull', 'Bench, Row, Overhead 3x10'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 5 km', 'Recovery Pace'],
+    ['Long Run 10 km', 'Easy Pace, achilles fühlen'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Rehab/Base', phaseKey: 'rehab', km: 30, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 · Beine schwer 4x8'],
+    ['8x 400m @ 5K Pace', '90sec Pause · Warmup 2km, Cooldown 1.5km (~8 km)'],
+    ['Kraft Ganzkörper', 'Squat, DL, Pull-Ups, Press 3x8'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 6 km', 'Recovery Pace'],
+    ['Long Run 10 km', 'Easy mit letzten 2 km zügig'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Cutback', phaseKey: 'rehab', km: 25, days: [
+    ['Kraft Unterkörper + Zwift Z2', '45min Zwift Z2 leichter · Beine leicht'],
+    ['Tempo Run 6 km', '2km ein, 3km @ Marathon Pace, 1km aus'],
+    ['Kraft Push/Pull (leicht)', '3x10 moderate Last'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 5 km', 'Recovery Pace'],
+    ['Long Run 9 km', 'Easy + 3x 100m Strides am Ende'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+
+  // ===== Phase 2: Base Build (W5-10) =====
+  { phase: 'Base Build', phaseKey: 'base', km: 35, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 · Squats 4x8, Lunges, RDLs'],
+    ['6x 800m @ 5K Pace', '2min Pause · gesamt ~10 km mit Warmup/Cooldown'],
+    ['Kraft Hyrox-spezifisch', 'Wall Balls, Burpee Broad Jumps, Sled-Sim 4x'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 7 km', 'Locker'],
+    ['Long Run 12 km', 'Easy Pace, gleichmäßig'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Base Build', phaseKey: 'base', km: 38, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 · Front Squats, Step-Ups'],
+    ['5x 1000m @ 10K Pace', '90sec Pause · gesamt ~10 km'],
+    ['Kraft Ganzkörper + Core', 'Compound Lifts + Dead Bugs/Pallof Press'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 7 km', 'Locker mit 4x Strides'],
+    ['Long Run 14 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Base Build', phaseKey: 'base', km: 40, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 mit 4x 1min Sprint'],
+    ['10x 400m @ 5K Pace', '60sec Pause · gesamt ~9 km'],
+    ['Kraft Hyrox-spezifisch', 'Sled Push 6x40m, Farmer Carry 4x50m'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 15 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Cutback', phaseKey: 'base', km: 35, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 entspannt'],
+    ['Tempo Run 10 km', '3km ein, 5km @ Marathon Pace, 2km aus'],
+    ['Kraft Push/Pull', 'Moderate Last 3x10'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 6 km', 'Recovery'],
+    ['Long Run 13 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Base Build', phaseKey: 'base', km: 42, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 · Beine schwer'],
+    ['4x 1600m @ 10K Pace', '2min Pause · gesamt ~12 km'],
+    ['Kraft Ganzkörper + Core', 'Compound Lifts schwer'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 16 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Base Build', phaseKey: 'base', km: 45, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 mit 5x 2min Sweet Spot'],
+    ['6x 1000m @ 5K Pace', '90sec Pause · gesamt ~12 km'],
+    ['Kraft Hyrox-spezifisch', 'Stations-Simulation: Wall Balls, Burpees, Sled'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker mit 4x Strides'],
+    ['Long Run 18 km', 'Easy Pace, letzte 3 km zügig'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+
+  // ===== Phase 3: Hyrox-spezifisch (W11-18) =====
+  { phase: 'Hyrox-spezifisch', phaseKey: 'hyrox', km: 45, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 · Squats schwer 5x5'],
+    ['Compromised Running: 8x 400m', 'Zwischen jedem: 20 Burpee Broad Jumps (~10 km)'],
+    ['Kraft Hyrox-spezifisch', 'Sled Push/Pull Sim 5x60m, Sandbag Lunges'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 16 km', 'Mit 4x 1km @ Race Pace (4:00/km) im Mittelteil'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Hyrox-spezifisch', phaseKey: 'hyrox', km: 48, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 mit Sweet Spot Blöcken'],
+    ['5x 1km mit 50m Sled Push', 'Zwischen jedem · Tempo @ 5K Pace (~10 km)'],
+    ['Kraft Hyrox-spezifisch', 'Wall Balls 4x25, Burpee Broad Jumps 4x15'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker'],
+    ['Long Run 18 km', 'Mit 2x 3km @ Race Pace im Mittelteil'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Hyrox-spezifisch', phaseKey: 'hyrox', km: 50, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 · Single-Leg Fokus'],
+    ['4x (1km + 100m Farmer Carry)', 'Tempo @ 5K Pace, Carry direkt anschließend (~10 km)'],
+    ['Kraft Hyrox-spezifisch', 'Sandbag Lunges 4x50m, Rowing 4x500m'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker'],
+    ['Long Run 20 km', 'Easy Pace, gleichmäßig stark'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Cutback', phaseKey: 'hyrox', km: 42, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 entspannt'],
+    ['6x 800m @ 5K Pace', '90sec Pause · gesamt ~10 km'],
+    ['Kraft Push/Pull (moderat)', '3x10 moderate Last'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 16 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Hyrox-spezifisch', phaseKey: 'hyrox', km: 48, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 · Squats schwer 5x5'],
+    ['8x 1km @ Race Pace (4:00/km)', '60sec Pause · gesamt ~12 km'],
+    ['Kraft Hyrox-spezifisch', 'Sled-Sim 5x, Wall Balls 4x25'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker mit Strides'],
+    ['Long Run 18 km', 'Easy + 3x 2km @ Race Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Hyrox-spezifisch', phaseKey: 'hyrox', km: 50, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 mit Race-Pace-Blöcken'],
+    ['Hyrox-Sim Run: 8x 1km', 'Zwischen jedem 100m Walking Lunges (~12 km)'],
+    ['Kraft Hyrox-spezifisch', 'Full Sim 4x: Run+Sled+Burpees+WallBalls'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker'],
+    ['Long Run 20 km', 'Easy Pace, letzte 5 km zügig'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Hyrox-spezifisch', phaseKey: 'hyrox', km: 50, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 schwer'],
+    ['10x 500m fast + 25m Sled Pull', 'Zwischen jedem · ~10 km gesamt'],
+    ['Kraft Hyrox-spezifisch', 'Farmer Carry 4x100m, Sandbag Lunges 4x'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker'],
+    ['Long Run 20 km', 'Mit 5x 1km @ Race Pace im Mittelteil'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Cutback', phaseKey: 'hyrox', km: 42, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 entspannt'],
+    ['5x 1km @ 5K Pace', '2min Pause · gesamt ~10 km'],
+    ['Kraft Push/Pull (moderat)', '3x10 moderate Last'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 16 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+
+  // ===== Phase 4: Peak (W19-24) =====
+  { phase: 'Peak', phaseKey: 'peak', km: 48, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 · Beine schwer 5x5'],
+    ['8x 1km @ Race Pace (sub 4:00/km)', '60sec Pause · gesamt ~12 km'],
+    ['Kraft Hyrox-spezifisch', 'Full Sim 4 Stationen'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker mit Strides'],
+    ['Long Run 18 km', 'Mit 3x 2km @ Race Pace im Mittelteil'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Peak', phaseKey: 'peak', km: 50, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 mit 6x 2min Threshold'],
+    ['12x 400m @ 3K Pace', '60sec Pause · gesamt ~10 km'],
+    ['Kraft Hyrox-spezifisch', 'Compromised Sim: Run+Wall Balls+Burpees'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 9 km', 'Locker'],
+    ['Long Run 20 km', 'Easy Pace, gleichmäßig'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Peak', phaseKey: 'peak', km: 50, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 · Squats 4x4 schwer'],
+    ['6x 1000m @ Race Pace', '90sec Pause · gesamt ~12 km'],
+    ['Kraft Hyrox-spezifisch', 'Sled Push 6x60m schwer, Sandbag'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 10 km', 'Locker'],
+    ['Long Run 18 km', 'Mit 5x 1km @ Race Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Cutback', phaseKey: 'peak', km: 42, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 entspannt'],
+    ['5x 1000m @ 5K Pace', '90sec Pause · gesamt ~10 km'],
+    ['Kraft Push/Pull (moderat)', '3x10 moderate Last'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 16 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Peak Sharp', phaseKey: 'peak', km: 45, days: [
+    ['Kraft Unterkörper + Zwift Z2', '75min Zwift Z2 mit Race-Pace-Intervallen'],
+    ['8x 800m @ Race Pace', '60sec Pause · gesamt ~10 km'],
+    ['Kraft Hyrox-spezifisch (light)', 'Technik & Pace, weniger Last'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 8 km', 'Locker'],
+    ['Long Run 16 km', 'Mit 4x 1km @ Race Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'Peak Sharp', phaseKey: 'peak', km: 38, days: [
+    ['Kraft Unterkörper + Zwift Z2', '60min Zwift Z2 · Beine moderat'],
+    ['6x 1km @ Race Pace', '60sec Pause · gesamt ~10 km'],
+    ['Kraft (light) Push/Pull', 'Activation, keine Last-Spitzen'],
+    ['Hyrox Workout', ''],
+    ['Easy Run 6 km', 'Locker'],
+    ['Long Run 14 km', 'Easy Pace'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+
+  // ===== Phase 5: Taper + Race (W25-26) =====
+  { phase: 'Taper', phaseKey: 'taper', km: 28, days: [
+    ['Kraft (light) + Zwift Z2', '45min Zwift Z2 ganz locker · Activation'],
+    ['4x 1km @ Race Pace', '90sec Pause · gesamt ~8 km'],
+    ['Mobility & Activation', 'Bands, Core, leichte Movement Prep'],
+    ['Hyrox Workout (Race Sim light)', ''],
+    ['Easy Run 5 km', 'Locker + 4x 100m Strides'],
+    ['Long Run 10 km', 'Easy Pace, locker'],
+    ['Ruhetag', 'Mobility & Stretching', true]
+  ]},
+  { phase: 'RACE WEEK', phaseKey: 'race', km: 4, days: [
+    ['Mobility + Zwift Z1 20min', 'Ganz locker, Beine wachhalten'],
+    ['Shakeout 20min + 4x Strides', '~4 km · Beine aktivieren, nicht ermüden'],
+    ['🏁 RACE DAY — Hyrox', 'Double Mixed <1:10 · Double Men <1:00 · 11.11.2026'],
+    ['Recovery & Mobility', 'Leichte Bewegung, viel trinken & essen', true],
+    ['Recovery Walk 30min', 'Easy, Blut in die Beine', true],
+    ['Easy Run 5 km', 'Optional, sehr locker'],
+    ['Ruhetag', 'Genießen 🎉', true]
+  ]}
+];
+
+// ===== Helpers =====
+function addDays(date, n) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function fmtDate(date) {
+  return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+}
+function fmtDateLong(date) {
+  return date.toLocaleDateString('de-DE', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function isSameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+function startOfDay(d) {
+  const x = new Date(d);
+  x.setHours(0,0,0,0);
+  return x;
+}
+
+// ===== Storage =====
+const STORAGE_KEY = 'hyrox26-progress-v1';
+const EXPAND_KEY = 'hyrox26-expanded-v1';
+
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+  catch { return {}; }
+}
+function saveProgress(p) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(p));
+}
+function loadExpanded() {
+  try { return JSON.parse(localStorage.getItem(EXPAND_KEY) || '[]'); }
+  catch { return []; }
+}
+function saveExpanded(arr) {
+  localStorage.setItem(EXPAND_KEY, JSON.stringify(arr));
+}
+
+let progress = loadProgress();
+let expanded = new Set(loadExpanded());
+let filter = 'all';
+
+// ===== Compute current state =====
+function getCurrentWeekIdx(now) {
+  const today = startOfDay(now);
+  const start = startOfDay(START_DATE);
+  const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return -1;
+  const wk = Math.floor(diffDays / 7);
+  return wk >= TOTAL_WEEKS ? TOTAL_WEEKS - 1 : wk;
+}
+function getDayOfWeek(now) {
+  const today = startOfDay(now);
+  const start = startOfDay(START_DATE);
+  const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+  return diffDays % 7;
+}
+
+const NOW = new Date();
+const CURRENT_WEEK = getCurrentWeekIdx(NOW);
+const TODAY = startOfDay(NOW);
+
+// ===== Render =====
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+
+  PLAN.forEach((week, wIdx) => {
+    const weekStart = addDays(START_DATE, wIdx * 7);
+    const weekEnd = addDays(weekStart, 6);
+    const isCurrent = wIdx === CURRENT_WEEK;
+    const isPast = wIdx < CURRENT_WEEK;
+    const isFuture = wIdx > CURRENT_WEEK;
+    const isRaceWeek = week.phaseKey === 'race';
+
+    // Filter
+    if (filter === 'current' && !isCurrent) return;
+    if (filter === 'upcoming' && !isFuture && !isCurrent) return;
+    if (filter === 'past' && !isPast) return;
+
+    const doneCount = week.days.filter((_, dIdx) => progress[`${wIdx}-${dIdx}`]).length;
+    const totalCount = week.days.length;
+
+    const weekEl = document.createElement('article');
+    weekEl.className = 'week';
+    if (isCurrent) weekEl.classList.add('current');
+    if (isPast) weekEl.classList.add('past');
+    if (isRaceWeek) weekEl.classList.add('race');
+
+    // Default expand: current week, or if previously expanded
+    if (expanded.has(wIdx) || (isCurrent && !expanded.has(`_collapsed_${wIdx}`))) {
+      weekEl.classList.add('expanded');
+    }
+
+    // Header
+    const head = document.createElement('div');
+    head.className = 'week-head';
+    head.innerHTML = `
+      <div class="wh-left">
+        <div class="wh-meta">
+          <span class="phase-pill phase-${week.phaseKey}">${week.phase}</span>
+          <span>Woche ${wIdx + 1}</span>
+        </div>
+        <div class="wh-title">${fmtDate(weekStart)} – ${fmtDate(weekEnd)}</div>
+      </div>
+      <div class="wh-right">
+        <div class="wh-km">${week.km} km Lauf</div>
+        <div class="wh-stat">${doneCount}/${totalCount} ✓</div>
+      </div>
+      <div class="wh-chevron">▸</div>
+    `;
+    head.addEventListener('click', () => {
+      if (weekEl.classList.contains('expanded')) {
+        weekEl.classList.remove('expanded');
+        expanded.delete(wIdx);
+        if (isCurrent) expanded.add(`_collapsed_${wIdx}`);
+      } else {
+        weekEl.classList.add('expanded');
+        expanded.add(wIdx);
+        expanded.delete(`_collapsed_${wIdx}`);
+      }
+      saveExpanded([...expanded]);
+    });
+    weekEl.appendChild(head);
+
+    // Days
+    const daysEl = document.createElement('div');
+    daysEl.className = 'days';
+
+    if (isRaceWeek) {
+      const banner = document.createElement('div');
+      banner.className = 'race-banner';
+      banner.textContent = '🏁 RACE WEEK · 11.11.2026 🏁';
+      daysEl.appendChild(banner);
+    }
+
+    week.days.forEach((day, dIdx) => {
+      const dayDate = addDays(weekStart, dIdx);
+      const key = `${wIdx}-${dIdx}`;
+      const isDone = !!progress[key];
+      const isToday = isSameDay(dayDate, TODAY);
+      const isRaceDay = isSameDay(dayDate, RACE_DATE);
+
+      const dayEl = document.createElement('div');
+      dayEl.className = 'day';
+      if (isDone) dayEl.classList.add('done');
+      if (isToday) dayEl.classList.add('is-today');
+      if (isRaceDay) dayEl.classList.add('is-race');
+      if (day[2]) dayEl.classList.add('rest');
+
+      dayEl.innerHTML = `
+        <div class="checkbox"></div>
+        <div class="day-content">
+          <div class="day-head">
+            <span class="day-name">${DAY_NAMES[dIdx]}</span>
+            <span class="day-date">${fmtDate(dayDate)}</span>
+          </div>
+          <div class="day-title">${day[0]}</div>
+          ${day[1] ? `<div class="day-detail">${day[1]}</div>` : ''}
+        </div>
+      `;
+
+      dayEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (progress[key]) delete progress[key];
+        else progress[key] = true;
+        saveProgress(progress);
+        dayEl.classList.toggle('done');
+        updateHeader();
+        // Update week counter inline
+        const newDone = week.days.filter((_, i) => progress[`${wIdx}-${i}`]).length;
+        weekEl.querySelector('.wh-stat').textContent = `${newDone}/${totalCount} ✓`;
+      });
+
+      daysEl.appendChild(dayEl);
+    });
+
+    weekEl.appendChild(daysEl);
+    main.appendChild(weekEl);
+  });
+
+  // Auto-scroll current week into view on first render
+  if (filter === 'all') {
+    const currentEl = main.querySelectorAll('.week')[CURRENT_WEEK];
+    if (currentEl && !window._scrolledOnce) {
+      window._scrolledOnce = true;
+      setTimeout(() => currentEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    }
+  }
+}
+
+function updateHeader() {
+  // Countdown
+  const today = startOfDay(NOW);
+  const race = startOfDay(RACE_DATE);
+  const daysLeft = Math.round((race - today) / (1000 * 60 * 60 * 24));
+  document.getElementById('countDays').textContent = daysLeft > 0 ? daysLeft : (daysLeft === 0 ? '🏁' : '–');
+  document.getElementById('countLbl').textContent = daysLeft > 0 ? 'Tage bis Race' : (daysLeft === 0 ? 'RACE DAY' : 'Race vorbei');
+
+  // Progress
+  let totalDone = 0, totalAll = 0;
+  PLAN.forEach((week, wIdx) => {
+    week.days.forEach((_, dIdx) => {
+      totalAll++;
+      if (progress[`${wIdx}-${dIdx}`]) totalDone++;
+    });
+  });
+  document.getElementById('progText').textContent = `${totalDone} / ${totalAll} Workouts`;
+  const pct = totalAll > 0 ? (totalDone / totalAll) * 100 : 0;
+  document.getElementById('progFill').style.width = pct + '%';
+
+  // Week text
+  if (CURRENT_WEEK >= 0 && CURRENT_WEEK < TOTAL_WEEKS) {
+    document.getElementById('weekText').textContent = `Woche ${CURRENT_WEEK + 1} / ${TOTAL_WEEKS}`;
+  } else if (CURRENT_WEEK < 0) {
+    document.getElementById('weekText').textContent = `Start am ${fmtDateLong(START_DATE)}`;
+  } else {
+    document.getElementById('weekText').textContent = `Plan abgeschlossen 🎉`;
+  }
+}
+
+// Filter buttons
+document.querySelectorAll('.chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filter = btn.dataset.filter;
+    window._scrolledOnce = false;
+    render();
+  });
+});
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (confirm('Wirklich alle Häkchen zurücksetzen? Dein Fortschritt geht verloren.')) {
+    progress = {};
+    saveProgress(progress);
+    render();
+    updateHeader();
+  }
+});
+
+updateHeader();
+render();
+</script>
+</body>
+</html>
